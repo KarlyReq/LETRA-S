@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Construcción geométrica de la letra S</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;600;700&family=Work+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #f5f3ee;
+    --panel: #ffffff;
+    --panel-edge: #e7e3da;
+    --ink: #1c1b19;
+    --ink-soft: #55524b;
+    --muted: #928d81;
+    --line: #ddd8cc;
+
+    --arc-outer: #c1472c;
+    --arc-inner: #1f6f63;
+    --cut: #c98b1f;
+    --axis: #7c7869;
+    --module: #a99bd1;
+    --counter: #2f6fa8;
+    --ghost: rgba(28,27,25,0.09);
+    --final: #1c1b19;
+
+    --radius-card: 14px;
+  }
+
+  *{box-sizing:border-box;}
+
+  html,body{
+    margin:0;
+    padding:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Work Sans', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  h1,h2,h3,.display{
+    font-family:'Oswald', sans-serif;
+    text-transform:uppercase;
+    letter-spacing:0.03em;
+    margin:0;
+  }
+
+  .app{
+    max-width:1400px;
+    margin:0 auto;
+    padding:28px 28px 60px;
+  }
+
+  /* HEADER */
+  header.top{
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    gap:24px;
+    padding-bottom:22px;
+    border-bottom:2px solid var(--ink);
+    margin-bottom:26px;
+    flex-wrap:wrap;
+  }
+  header.top .title-block .eyebrow{
+    font-size:12px;
+    letter-spacing:0.18em;
+    color:var(--muted);
+    font-weight:500;
+    margin-bottom:6px;
+    text-transform:uppercase;
+  }
+  header.top h1{
+    font-size:clamp(34px, 5vw, 56px);
+    font-weight:700;
+    line-height:0.95;
+  }
+  header.top h1 span{
+    color:var(--arc-outer);
+  }
+  header.top .meta{
+    text-align:right;
+    font-size:13px;
+    color:var(--ink-soft);
+    line-height:1.5;
+    max-width:280px;
+  }
+
+  /* LAYOUT */
+  .layout{
+    display:grid;
+    grid-template-columns: 1.55fr 1fr;
+    gap:24px;
+    align-items:start;
+  }
+  @media (max-width: 980px){
+    .layout{grid-template-columns: 1fr;}
+  }
+
+  /* CANVAS PANEL */
+  .canvas-panel{
+    background:var(--panel);
+    border:1px solid var(--panel-edge);
+    border-radius:18px;
+    padding:20px;
+    position:relative;
+    overflow:hidden;
+  }
+  .canvas-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:12px;
+  }
+  .stage-tag{
+    font-size:12px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--muted);
+    font-weight:600;
+  }
+  .stage-tag b{color:var(--ink);}
+  .lupa-toggle{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:12px;
+    color:var(--ink-soft);
+    background:var(--bg);
+    border:1px solid var(--panel-edge);
+    padding:7px 12px;
+    border-radius:999px;
+    cursor:pointer;
+    user-select:none;
+    transition:background .2s ease, color .2s ease;
+  }
+  .lupa-toggle.active{
+    background:var(--ink);
+    color:#fff;
+    border-color:var(--ink);
+  }
+  .lupa-toggle svg{width:14px;height:14px;flex:none;}
+
+  .svg-wrap{
+    position:relative;
+    width:100%;
+    border-radius:12px;
+    background:
+      linear-gradient(var(--line) 1px, transparent 1px) 0 0/32px 32px,
+      linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0/32px 32px,
+      #fbfaf7;
+    cursor: crosshair;
+  }
+  .svg-wrap svg{display:block;width:100%;height:auto;}
+
+  /* Magnifier lens */
+  .lens{
+    position:absolute;
+    width:190px;
+    height:190px;
+    border-radius:50%;
+    border:3px solid var(--ink);
+    box-shadow:0 8px 24px rgba(0,0,0,0.25);
+    pointer-events:none;
+    overflow:hidden;
+    display:none;
+    background:#fbfaf7;
+    z-index:40;
+  }
+  .lens svg{position:absolute;top:0;left:0;}
+
+  /* SVG element base states */
+  .layer{
+    opacity:0;
+    transition:opacity .55s ease;
+  }
+  .layer.visible{opacity:1;}
+  .layer.dimmed{opacity:0.15 !important;}
+  .layer.gone{opacity:0 !important;}
+
+  .draw-path{
+    fill:none;
+    transition:stroke-dashoffset 1.1s cubic-bezier(.65,0,.35,1);
+  }
+
+  .ghost-letter{
+    fill:var(--ghost);
+    transition:opacity .8s ease;
+  }
+
+  .final-glyph{
+    fill:var(--final);
+  }
+  .final-glyph-scale{
+    opacity:0;
+    transform-box:view-box;
+    transform-origin:605.62px 383px;
+    transform:scale(0.9);
+    transition:opacity .8s ease, transform .8s cubic-bezier(.34,1.56,.64,1);
+  }
+  .final-glyph-scale.visible{opacity:1;transform:scale(1);}
+
+  .radius-line{
+    stroke-dasharray:6 5;
+  }
+  .radius-dot{
+    opacity:0;
+    transition:opacity .3s ease .9s, r .3s ease .9s;
+  }
+  .radius-dot.visible{opacity:1;}
+
+  .hotspot{
+    cursor:pointer;
+    opacity:0;
+    transform-origin:center;
+    transition:opacity .4s ease;
+  }
+  .hotspot.visible{opacity:1;}
+  .hotspot circle.ring{
+    fill:none;
+    stroke:var(--ink);
+    stroke-width:1.4;
+    animation:pulse 2.6s ease-in-out infinite;
+  }
+  .hotspot circle.dot{fill:var(--ink);}
+  .hotspot:hover circle.ring{stroke:var(--arc-outer);}
+  .hotspot:hover circle.dot{fill:var(--arc-outer);}
+
+  @keyframes pulse{
+    0%{transform:scale(1);opacity:0.9;}
+    50%{transform:scale(1.7);opacity:0;}
+    100%{transform:scale(1.7);opacity:0;}
+  }
+
+  .label-text{
+    font-family:'Work Sans', sans-serif;
+    font-size:13px;
+    fill:var(--ink-soft);
+    font-weight:500;
+  }
+  .radius-label{
+    font-family:'Oswald', sans-serif;
+    font-size:15px;
+    font-weight:600;
+    letter-spacing:.03em;
+  }
+
+  /* tooltip */
+  .tooltip{
+    position:absolute;
+    max-width:220px;
+    background:var(--ink);
+    color:#fff;
+    padding:10px 12px;
+    border-radius:10px;
+    font-size:12.5px;
+    line-height:1.4;
+    pointer-events:none;
+    opacity:0;
+    transform:translate(-50%,-100%) translateY(-10px);
+    transition:opacity .2s ease;
+    z-index:50;
+  }
+  .tooltip.show{opacity:1;}
+  .tooltip b{display:block;margin-bottom:3px;font-family:'Oswald',sans-serif;letter-spacing:.03em;text-transform:uppercase;font-size:11.5px;color:#f0c987;}
+
+  /* NAVIGATION */
+  .nav-bar{
+    margin-top:18px;
+    display:flex;
+    align-items:center;
+    gap:16px;
+  }
+  .nav-btn{
+    width:42px;height:42px;
+    border-radius:50%;
+    border:1px solid var(--ink);
+    background:var(--panel);
+    color:var(--ink);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    flex:none;
+    transition:background .2s ease, color .2s ease, transform .15s ease;
+  }
+  .nav-btn:hover{background:var(--ink);color:#fff;}
+  .nav-btn:disabled{opacity:0.3;cursor:not-allowed;background:var(--panel);color:var(--ink);}
+  .nav-btn svg{width:16px;height:16px;}
+
+  .dots{
+    display:flex;
+    gap:7px;
+    flex:1;
+    justify-content:center;
+    flex-wrap:wrap;
+  }
+  .dot{
+    width:11px;height:11px;
+    border-radius:50%;
+    background:var(--line);
+    border:none;
+    cursor:pointer;
+    padding:0;
+    transition:background .2s ease, transform .2s ease;
+  }
+  .dot.active{
+    background:var(--arc-outer);
+    transform:scale(1.3);
+  }
+  .dot.passed{background:var(--ink-soft);}
+
+  .progress-track{
+    height:3px;
+    background:var(--line);
+    border-radius:2px;
+    margin-top:14px;
+    overflow:hidden;
+  }
+  .progress-fill{
+    height:100%;
+    background:var(--ink);
+    width:9.09%;
+    transition:width .5s ease;
+  }
+
+  /* SIDEBAR */
+  .sidebar{
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+  }
+  .card{
+    background:var(--panel);
+    border:1px solid var(--panel-edge);
+    border-radius:18px;
+    padding:22px;
+  }
+
+  .stage-heading .eyebrow{
+    font-size:11.5px;
+    letter-spacing:.16em;
+    color:var(--arc-outer);
+    font-weight:600;
+    text-transform:uppercase;
+    margin-bottom:6px;
+  }
+  .stage-heading h2{
+    font-size:24px;
+    line-height:1.1;
+    margin-bottom:12px;
+  }
+  .stage-heading p{
+    font-size:14.5px;
+    line-height:1.62;
+    color:var(--ink-soft);
+    margin:0;
+    font-weight:400;
+  }
+
+  .radii-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+    margin-top:16px;
+  }
+  .radius-card{
+    border:1px solid var(--panel-edge);
+    border-radius:var(--radius-card);
+    padding:12px 13px;
+    transition:border-color .25s ease, background .25s ease;
+  }
+  .radius-card.active{
+    border-color:var(--ink);
+    background:var(--bg);
+  }
+  .radius-card .rk{
+    font-family:'Oswald',sans-serif;
+    font-size:12px;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--muted);
+    display:flex;
+    align-items:center;
+    gap:6px;
+    margin-bottom:4px;
+  }
+  .radius-card .rk .sw{
+    width:9px;height:9px;border-radius:50%;flex:none;
+  }
+  .radius-card .rv{
+    font-size:13px;
+    color:var(--ink-soft);
+    line-height:1.4;
+  }
+
+  .parts-list{
+    list-style:none;
+    margin:0;padding:0;
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+  }
+  .parts-list li{
+    padding:11px 6px;
+    border-bottom:1px solid var(--panel-edge);
+    display:flex;
+    align-items:center;
+    gap:10px;
+    cursor:pointer;
+    font-size:14px;
+    color:var(--ink-soft);
+    transition:color .2s ease, padding-left .2s ease;
+  }
+  .parts-list li:last-child{border-bottom:none;}
+  .parts-list li .sw{
+    width:10px;height:10px;
+    border-radius:3px;
+    flex:none;
+  }
+  .parts-list li:hover, .parts-list li.hovered{
+    color:var(--ink);
+    padding-left:12px;
+  }
+  .parts-list li b{color:var(--ink);font-weight:600;}
+
+  .foot-note{
+    font-size:12px;
+    color:var(--muted);
+    line-height:1.6;
+    padding-top:6px;
+    border-top:1px dashed var(--panel-edge);
+    margin-top:4px;
+  }
+
+  .card h3{
+    font-size:14px;
+    letter-spacing:.08em;
+    color:var(--ink);
+    margin-bottom:12px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <div class="title-block">
+      <div class="eyebrow">Construcción geométrica tipográfica</div>
+      <h1>Letra <span>S</span> — display condensada</h1>
+    </div>
+    <div class="meta">
+      Estudio de construcción basado en circunferencias tangentes y una transición central continua, propio de una familia tipográfica display de trazo geométrico y proporción condensada.
+    </div>
+  </header>
+
+  <div class="layout">
+
+    <!-- CANVAS -->
+    <section class="canvas-panel">
+      <div class="canvas-head">
+        <div class="stage-tag">Etapa <b id="stageNumLabel">01</b> / 11 — <span id="stageNameLabel">Cuadro interno</span></div>
+        <div class="lupa-toggle" id="lupaToggle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          Lupa
+        </div>
+      </div>
+
+      <div class="svg-wrap" id="svgWrap">
+        <svg id="mainSvg" viewBox="140 0 930 792" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="hatch" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)">
+              <line x1="0" y1="0" x2="0" y2="8" stroke="var(--counter)" stroke-width="1" opacity="0.35"/>
+            </pattern>
+          </defs>
+
+          <!-- GHOST LETTER (guía tenue del resultado final) -->
+          <g class="layer ghost-group" data-from="1" data-hide="10">
+            <path class="ghost-letter" d="M583.12,395.12c-17.16,0-60.72-4.23-91.14-43.97c-36.61-47.82-22.19-104.55-18.93-115.44
+              c13.07-43.64,49.53-77.66,92.87-86.68c51.21-10.65,105.02,15.84,133.93,65.94l-21.67,12.5c-23.48-40.72-66.54-62.39-107.16-53.95
+              c-34.48,7.18-63.53,34.4-74.01,69.37c-1.62,5.42-11.74,52.78,18.1,91.76c28.32,37,67.84,35.69,72.62,35.3l2.17,24.92
+              C588.88,394.96,586.52,395.12,583.12,395.12z"/>
+            <path class="ghost-letter" d="M581.3,618.46c-44.49,0-87.76-26.44-112.1-70.23l21.87-12.15c22.87,41.14,65.62,63.56,106.33,55.85
+              c34.58-6.56,64.03-33.26,75.04-68.03c1.71-5.39,14.62-50.59-14.62-90.09c-27.77-37.52-69.4-38.9-74.17-38.58l-1.73-24.95
+              c6.19-0.44,61.51-2.81,97.21,45.42c35.86,48.44,20.58,104.92,17.16,115.75c-13.75,43.42-50.73,76.8-94.22,85.05
+              C595.16,617.82,588.22,618.46,581.3,618.46z"/>
+            <rect class="ghost-letter" x="473.19" y="529.78" transform="matrix(0.8837 -0.468 0.468 0.8837 -194.9254 299.9145)" width="65.98" height="25.01"/>
+            <rect class="ghost-letter" x="629.52" y="209.43" transform="matrix(0.8727 -0.4882 0.4882 0.8727 -24.028 351.7102)" width="65.94" height="25.02"/>
+            <rect class="ghost-letter" x="585.37" y="166.45" width="25.02" height="216.18"/>
+          </g>
+
+          <!-- STAGE 1: cuadro interno -->
+          <g class="layer" id="L-innerSquare" data-from="1">
+            <rect x="359.59" y="146.73" width="471.38" height="471.38" fill="none" stroke="var(--module)" stroke-width="1.6"/>
+            <line x1="359.59" y1="146.73" x2="830.97" y2="618.11" stroke="var(--module)" stroke-width="1" stroke-dasharray="4 4" opacity="0.6"/>
+            <line x1="830.97" y1="146.73" x2="359.59" y2="618.11" stroke="var(--module)" stroke-width="1" stroke-dasharray="4 4" opacity="0.6"/>
+          </g>
+
+          <!-- centro / eje estructural -->
+          <g class="layer" id="L-center" data-from="1">
+            <line class="axis-v" x1="587" y1="28.88" x2="587" y2="735.95" stroke="var(--axis)" stroke-width="1.3" stroke-dasharray="2 5"/>
+          </g>
+
+          <!-- STAGE 2: modulacion interna -->
+          <g class="layer" id="L-modInner" data-from="2">
+            <g stroke="var(--module)" stroke-width="1.2" opacity="0.8">
+              <line x1="359.59" y1="146.73" x2="359.59" y2="128"/>
+              <line x1="418.42" y1="146.73" x2="418.42" y2="132"/>
+              <line x1="477.35" y1="146.73" x2="477.35" y2="132"/>
+              <line x1="536.27" y1="146.73" x2="536.27" y2="132"/>
+              <line x1="595.19" y1="146.73" x2="595.19" y2="132"/>
+              <line x1="654.11" y1="146.73" x2="654.11" y2="132"/>
+              <line x1="713.03" y1="146.73" x2="713.03" y2="132"/>
+              <line x1="830.97" y1="146.73" x2="830.97" y2="128"/>
+              <line x1="359.59" y1="618.11" x2="359.59" y2="636"/>
+              <line x1="830.97" y1="618.11" x2="830.97" y2="636"/>
+              <line x1="359.59" y1="146.73" x2="341" y2="146.73"/>
+              <line x1="359.59" y1="618.11" x2="341" y2="618.11"/>
+              <line x1="830.97" y1="146.73" x2="849" y2="146.73"/>
+              <line x1="830.97" y1="618.11" x2="849" y2="618.11"/>
+            </g>
+            <text class="label-text" x="595.62" y="112" text-anchor="middle" fill="var(--module)">módulo interno</text>
+          </g>
+
+          <!-- STAGE 3: rectangulo exterior -->
+          <g class="layer" id="L-outerRect" data-from="3">
+            <rect x="182.82" y="28.88" width="824.91" height="707.07" fill="none" stroke="var(--axis)" stroke-width="1.6"/>
+          </g>
+
+          <!-- STAGE 4: modulacion exterior + radio D -->
+          <g class="layer" id="L-modOuter" data-from="4">
+            <g stroke="var(--axis)" stroke-width="1" opacity="0.7">
+              <line x1="182.82" y1="87.97" x2="164" y2="87.97"/>
+              <line x1="182.82" y1="205.81" x2="164" y2="205.81"/>
+              <line x1="182.82" y1="323.66" x2="164" y2="323.66"/>
+              <line x1="182.82" y1="441.5" x2="164" y2="441.5"/>
+              <line x1="182.82" y1="559.35" x2="164" y2="559.35"/>
+              <line x1="182.82" y1="677.19" x2="164" y2="677.19"/>
+              <line x1="1007.73" y1="87.97" x2="1026" y2="87.97"/>
+              <line x1="1007.73" y1="205.81" x2="1026" y2="205.81"/>
+              <line x1="1007.73" y1="323.66" x2="1026" y2="323.66"/>
+              <line x1="1007.73" y1="441.5" x2="1026" y2="441.5"/>
+              <line x1="1007.73" y1="559.35" x2="1026" y2="559.35"/>
+              <line x1="1007.73" y1="677.19" x2="1026" y2="677.19"/>
+            </g>
+            <g id="radioD">
+              <line x1="359.59" y1="146.73" x2="830.97" y2="618.11" stroke="var(--axis)" stroke-width="1.8"/>
+              <circle cx="595.28" cy="382.42" r="4" fill="var(--axis)"/>
+              <text class="radius-label" x="500" y="410" fill="var(--axis)" transform="rotate(45 500 410)">Radio D</text>
+            </g>
+          </g>
+
+          <!-- STAGE 5: curva superior — radio A -->
+          <g class="layer" id="L-curveTop" data-from="5">
+            <ellipse class="draw-path" id="curveTopOuter" cx="589" cy="270.85" rx="122.41" ry="124.01" stroke="var(--arc-outer)" stroke-width="2.6"/>
+            <ellipse class="draw-path" id="curveTopInner" cx="590.48" cy="271.21" rx="97.78" ry="99.57" stroke="var(--arc-outer)" stroke-width="1.4" stroke-dasharray="5 4" opacity="0.65"/>
+            <line class="radius-line" x1="589" y1="270.85" x2="675.56" y2="183.14" stroke="var(--arc-outer)" stroke-width="1.6"/>
+            <circle class="radius-dot" id="dotA" cx="675.56" cy="183.14" r="5" fill="var(--arc-outer)"/>
+            <text class="radius-label" x="684" y="178" fill="var(--arc-outer)">Radio A</text>
+          </g>
+
+          <!-- STAGE 6: curva inferior — radio B -->
+          <g class="layer" id="L-curveBottom" data-from="6">
+            <ellipse class="draw-path" id="curveBottomOuter" cx="582.07" cy="493.64" rx="124.03" ry="124.81" stroke="var(--arc-inner)" stroke-width="2.6"/>
+            <ellipse class="draw-path" id="curveBottomInner" cx="579.83" cy="494.29" rx="97.78" ry="99.57" stroke="var(--arc-inner)" stroke-width="1.4" stroke-dasharray="5 4" opacity="0.65"/>
+            <line class="radius-line" x1="582.07" y1="493.64" x2="669.79" y2="581.9" stroke="var(--arc-inner)" stroke-width="1.6"/>
+            <circle class="radius-dot" id="dotB" cx="669.79" cy="581.9" r="5" fill="var(--arc-inner)"/>
+            <text class="radius-label" x="637" y="605" fill="var(--arc-inner)">Radio B</text>
+          </g>
+
+          <!-- STAGE 7: transicion central — radio C -->
+          <g class="layer" id="L-transition" data-from="7">
+            <rect class="draw-path" id="transitionSpine" x="585.37" y="166.45" width="25.02" height="216.18" fill="none" stroke="var(--cut)" stroke-width="1.6" stroke-dasharray="5 4"/>
+            <line class="radius-line" x1="597.88" y1="382.63" x2="597.88" y2="284" stroke="var(--cut)" stroke-width="1.6"/>
+            <circle class="radius-dot" id="dotC" cx="597.88" cy="284" r="5" fill="var(--cut)"/>
+            <text class="radius-label" x="606" y="330" fill="var(--cut)">Radio C</text>
+          </g>
+
+          <!-- STAGE 8: ajuste del espesor uniforme y continuidad -->
+          <g class="layer" id="L-thickness" data-from="8">
+            <rect class="draw-path" x="629.74" y="210.79" transform="matrix(-0.8742 0.4855 -0.4855 -0.8742 1347.2601 96.4294)" fill="none" stroke="var(--axis)" stroke-width="1.6" stroke-dasharray="5 4" width="62.8" height="23.86"/>
+            <rect class="draw-path" x="475.4" y="530.35" transform="matrix(-0.8742 0.4855 -0.4855 -0.8742 1213.1466 770.2972)" fill="none" stroke="var(--axis)" stroke-width="1.6" stroke-dasharray="5 4" width="62.8" height="23.86"/>
+          </g>
+
+          <!-- STAGE 9: todos los trazos + contraformas -->
+          <g class="layer" id="L-allStrokes" data-from="9">
+            <ellipse cx="590.48" cy="271.21" rx="97.78" ry="99.57" fill="url(#hatch)" opacity="0.55"/>
+            <ellipse cx="579.83" cy="494.29" rx="97.78" ry="99.57" fill="url(#hatch)" opacity="0.55"/>
+            <text class="label-text" x="590.48" y="276" text-anchor="middle" fill="var(--counter)" font-weight="600">contraforma superior</text>
+            <text class="label-text" x="579.83" y="499" text-anchor="middle" fill="var(--counter)" font-weight="600">contraforma inferior</text>
+          </g>
+
+          <!-- hotspots -->
+          <g class="hotspot" data-from="1" data-label="Eje estructural" data-desc="Línea auxiliar vertical que organiza el equilibrio general de la composición." transform="translate(587,383)">
+            <circle class="ring" r="9"/>
+            <circle class="dot" r="3.4"/>
+          </g>
+          <g class="hotspot" data-from="5" data-label="Curva superior" data-desc="Arco que define la parte superior de la letra, construido a partir del Radio A." transform="translate(675.56,183.14)">
+            <circle class="ring" r="9"/>
+            <circle class="dot" r="3.4"/>
+          </g>
+          <g class="hotspot" data-from="6" data-label="Curva inferior" data-desc="Arco que completa la parte inferior de la letra, construido a partir del Radio B." transform="translate(669.79,581.9)">
+            <circle class="ring" r="9"/>
+            <circle class="dot" r="3.4"/>
+          </g>
+          <g class="hotspot" data-from="7" data-label="Unión central" data-desc="Zona donde ambas curvas cambian de dirección mediante una transición fluida y sin interrupciones." transform="translate(597.88,383)">
+            <circle class="ring" r="9"/>
+            <circle class="dot" r="3.4"/>
+          </g>
+          <g class="hotspot" data-from="9" data-label="Contraforma superior" data-desc="Espacio interior generado por la curva superior; aporta identidad y legibilidad." transform="translate(590.48,271.21)">
+            <circle class="ring" r="9"/>
+            <circle class="dot" r="3.4"/>
+          </g>
+          <g class="hotspot" data-from="9" data-label="Contraforma inferior" data-desc="Espacio interior generado por la curva inferior; mantiene proporción con la contraforma superior." transform="translate(579.83,494.29)">
+            <circle class="ring" r="9"/>
+            <circle class="dot" r="3.4"/>
+          </g>
+
+          <!-- STAGE 10 / 11: letra terminada -->
+          <g id="finalGlyphGroup" class="final-glyph-scale">
+            <path class="final-glyph" d="M583.12,395.12c-17.16,0-60.72-4.23-91.14-43.97c-36.61-47.82-22.19-104.55-18.93-115.44
+              c13.07-43.64,49.53-77.66,92.87-86.68c51.21-10.65,105.02,15.84,133.93,65.94l-21.67,12.5c-23.48-40.72-66.54-62.39-107.16-53.95
+              c-34.48,7.18-63.53,34.4-74.01,69.37c-1.62,5.42-11.74,52.78,18.1,91.76c28.32,37,67.84,35.69,72.62,35.3l2.17,24.92
+              C588.88,394.96,586.52,395.12,583.12,395.12z"/>
+            <path class="final-glyph" d="M581.3,618.46c-44.49,0-87.76-26.44-112.1-70.23l21.87-12.15c22.87,41.14,65.62,63.56,106.33,55.85
+              c34.58-6.56,64.03-33.26,75.04-68.03c1.71-5.39,14.62-50.59-14.62-90.09c-27.77-37.52-69.4-38.9-74.17-38.58l-1.73-24.95
+              c6.19-0.44,61.51-2.81,97.21,45.42c35.86,48.44,20.58,104.92,17.16,115.75c-13.75,43.42-50.73,76.8-94.22,85.05
+              C595.16,617.82,588.22,618.46,581.3,618.46z"/>
+            <rect class="final-glyph" x="473.19" y="529.78" transform="matrix(0.8837 -0.468 0.468 0.8837 -194.9254 299.9145)" width="65.98" height="25.01"/>
+            <rect class="final-glyph" x="629.52" y="209.43" transform="matrix(0.8727 -0.4882 0.4882 0.8727 -24.028 351.7102)" width="65.94" height="25.02"/>
+            <rect class="final-glyph" x="585.37" y="166.45" width="25.02" height="216.18"/>
+          </g>
+
+        </svg>
+        <div class="lens" id="lens"></div>
+      </div>
+
+      <div class="tooltip" id="tooltip"><b id="ttTitle"></b><span id="ttDesc"></span></div>
+
+      <div class="nav-bar">
+        <button class="nav-btn" id="prevBtn" aria-label="Etapa anterior">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <div class="dots" id="dots"></div>
+        <button class="nav-btn" id="nextBtn" aria-label="Etapa siguiente">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </section>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="card stage-heading">
+        <div class="eyebrow" id="stageEyebrow">Etapa 01 / 11</div>
+        <h2 id="stageTitle">Cuadro interno</h2>
+        <p id="stageText">La construcción parte de un cuadro interno que fija el núcleo de la caja tipográfica de la S. Sus diagonales determinan el centro geométrico desde el que se organizan ambas mitades de la letra.</p>
+
+        <div class="radii-grid" id="radiiGrid">
+          <div class="radius-card" data-radius="A">
+            <div class="rk"><span class="sw" style="background:var(--arc-outer)"></span>Radio A</div>
+            <div class="rv">Curva superior — construcción de la mitad superior.</div>
+          </div>
+          <div class="radius-card" data-radius="B">
+            <div class="rk"><span class="sw" style="background:var(--arc-inner)"></span>Radio B</div>
+            <div class="rv">Curva inferior — construcción de la mitad inferior.</div>
+          </div>
+          <div class="radius-card" data-radius="C">
+            <div class="rk"><span class="sw" style="background:var(--cut)"></span>Radio C</div>
+            <div class="rv">Define la transición central entre ambas curvas.</div>
+          </div>
+          <div class="radius-card" data-radius="D">
+            <div class="rk"><span class="sw" style="background:var(--axis)"></span>Radio D</div>
+            <div class="rv">Equilibrio general del módulo tipográfico.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Partes anatómicas</h3>
+        <ul class="parts-list" id="partsList">
+          <li data-target="L-curveTop"><span class="sw" style="background:var(--arc-outer)"></span><span><b>Curva superior</b> — parte superior de la letra.</span></li>
+          <li data-target="L-curveBottom"><span class="sw" style="background:var(--arc-inner)"></span><span><b>Curva inferior</b> — parte inferior de la letra.</span></li>
+          <li data-target="L-transition"><span class="sw" style="background:var(--cut)"></span><span><b>Unión central</b> — transición entre curvas.</span></li>
+          <li data-target="L-allStrokes"><span class="sw" style="background:var(--counter)"></span><span><b>Contraforma superior</b> — espacio interior superior.</span></li>
+          <li data-target="L-allStrokes"><span class="sw" style="background:var(--counter)"></span><span><b>Contraforma inferior</b> — espacio interior inferior.</span></li>
+          <li data-target="L-center"><span class="sw" style="background:var(--axis)"></span><span><b>Eje estructural</b> — equilibrio de la composición.</span></li>
+        </ul>
+        <div class="foot-note">Pasa el cursor sobre cada parte para resaltarla en el diagrama, o usa la lupa para inspeccionar el detalle de la curva.</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function(){
+  const STAGES = [
+    {n:1, name:"Cuadro interno", eyebrow:"Etapa 01 / 11", radii:[],
+     text:"La construcción parte de un cuadro interno que fija el núcleo de la caja tipográfica de la S. Sus diagonales determinan el centro geométrico desde el que se organizan las dos mitades de la letra."},
+    {n:2, name:"Modulación interna", eyebrow:"Etapa 02 / 11", radii:["D"],
+     text:"Se establece una modulación interna: divisiones que reparten el peso visual entre la mitad superior e inferior de la S. Aquí comienza a definirse el Radio D, referencia de equilibrio del módulo."},
+    {n:3, name:"Rectángulo exterior", eyebrow:"Etapa 03 / 11", radii:[],
+     text:"Sobre el cuadro interno se construye un rectángulo exterior que amplía la caja de trabajo y aloja el desarrollo completo de ambas curvas, definiendo la proporción vertical condensada de la familia."},
+    {n:4, name:"Modulación exterior", eyebrow:"Etapa 04 / 11", radii:["D"],
+     text:"La modulación exterior repite el sistema de divisiones en el marco ampliado, confirmando el Radio D como referencia de equilibrio entre el módulo interno y el desarrollo total de la letra."},
+    {n:5, name:"Curva superior · Radio A", eyebrow:"Etapa 05 / 11", radii:["A"],
+     text:"El Radio A traza el par de circunferencias concéntricas que definen la curva superior. Partir de circunferencias asegura que la transición entre ambos arcos sea continua, sin quiebres de tensión en el trazo."},
+    {n:6, name:"Curva inferior · Radio B", eyebrow:"Etapa 06 / 11", radii:["B"],
+     text:"El Radio B repite el mismo principio en la mitad inferior. Mantener el mismo grosor entre las circunferencias exterior e interior en ambas mitades mejora directamente la legibilidad del carácter."},
+    {n:7, name:"Transición central · Radio C", eyebrow:"Etapa 07 / 11", radii:["C"],
+     text:"El Radio C define el punto exacto donde la curva superior cambia de dirección hacia la curva inferior. Esta unión central se resuelve con una transición fluida, sin interrupciones visibles en el recorrido."},
+    {n:8, name:"Espesor uniforme y continuidad", eyebrow:"Etapa 08 / 11", radii:["A","B"],
+     text:"Se ajustan los remates de ambos extremos para mantener un espesor uniforme en todo el recorrido, garantizando que el trazo se perciba continuo desde el remate superior hasta el inferior."},
+    {n:9, name:"Trazos estructurales", eyebrow:"Etapa 09 / 11", radii:["A","B","C","D"],
+     text:"Con todos los trazos visibles —curvas, eje, circunferencias auxiliares y líneas guía— quedan delimitadas la contraforma superior y la contraforma inferior. Su relación proporcional equilibra visualmente la composición."},
+    {n:10, name:"Letra terminada", eyebrow:"Etapa 10 / 11", radii:[],
+     text:"La S queda completamente rellena a partir de la geometría construida. Las líneas de proceso permanecen visibles al 15% de opacidad, como referencia de cómo la estructura circular sostiene la forma final dentro de una tipografía condensada."},
+    {n:11, name:"Resultado final", eyebrow:"Etapa 11 / 11", radii:[],
+     text:"Solo permanece la forma terminada. El resultado demuestra cómo circunferencias tangentes y una transición central resuelta con precisión logran una S armónica sin perder la identidad condensada de la familia."}
+  ];
+
+  let current = 1;
+  const total = STAGES.length;
+
+  const svg = document.getElementById('mainSvg');
+  const layers = Array.from(svg.querySelectorAll('.layer'));
+  const hotspots = Array.from(svg.querySelectorAll('.hotspot'));
+  const finalGlyph = document.getElementById('finalGlyphGroup');
+  const ghostGroup = svg.querySelector('.ghost-group');
+
+  const dotsWrap = document.getElementById('dots');
+  const stageNumLabel = document.getElementById('stageNumLabel');
+  const stageNameLabel = document.getElementById('stageNameLabel');
+  const stageEyebrow = document.getElementById('stageEyebrow');
+  const stageTitle = document.getElementById('stageTitle');
+  const stageText = document.getElementById('stageText');
+  const progressFill = document.getElementById('progressFill');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const radiiCards = Array.from(document.querySelectorAll('.radius-card'));
+
+  // build stage dots
+  STAGES.forEach(s=>{
+    const b = document.createElement('button');
+    b.className = 'dot';
+    b.dataset.stage = s.n;
+    b.title = s.n + '. ' + s.name;
+    b.addEventListener('click', ()=>goTo(s.n));
+    dotsWrap.appendChild(b);
+  });
+  const dotEls = Array.from(dotsWrap.querySelectorAll('.dot'));
+
+  // prepare draw-on paths (compute length once)
+  const drawEls = Array.from(svg.querySelectorAll('.draw-path'));
+  drawEls.forEach(el=>{
+    let len = 200;
+    try{ len = el.getTotalLength(); }catch(e){}
+    el.style.strokeDasharray = len;
+    el.style.strokeDashoffset = len;
+    el._len = len;
+  });
+
+  function setDrawn(el, drawn){
+    el.style.strokeDashoffset = drawn ? 0 : el._len;
+  }
+
+  function render(){
+    const stage = STAGES[current-1];
+
+    stageNumLabel.textContent = String(current).padStart(2,'0');
+    stageNameLabel.textContent = stage.name;
+    stageEyebrow.textContent = stage.eyebrow;
+    stageTitle.textContent = stage.name;
+    stageText.textContent = stage.text;
+    progressFill.style.width = (current/total*100) + '%';
+
+    dotEls.forEach(d=>{
+      const n = parseInt(d.dataset.stage,10);
+      d.classList.toggle('active', n===current);
+      d.classList.toggle('passed', n<current);
+    });
+
+    prevBtn.disabled = current===1;
+    nextBtn.disabled = current===total;
+
+    // layers
+    layers.forEach(layer=>{
+      const from = parseInt(layer.dataset.from || '1',10);
+      const hideAt = layer.dataset.hide ? parseInt(layer.dataset.hide,10) : null;
+      let visible = current >= from;
+      if(hideAt && current >= hideAt) visible = false;
+      layer.classList.toggle('visible', visible);
+      layer.classList.toggle('dimmed', current===10 && visible);
+      layer.classList.toggle('gone', current===11);
+    });
+
+    // ghost letter opacity behaviour
+    if(ghostGroup){
+      if(current>=10){ ghostGroup.style.opacity = 0; }
+      else { ghostGroup.style.opacity = 1; }
+    }
+
+    // draw-on animation trigger
+    drawEls.forEach(el=>{
+      const layer = el.closest('.layer');
+      const from = layer ? parseInt(layer.dataset.from||'1',10) : 1;
+      setDrawn(el, current >= from);
+    });
+
+    // radius dots follow their line draw
+    ['dotA','dotB','dotC','dotD2'].forEach(id=>{
+      const dot = document.getElementById(id);
+      if(!dot) return;
+      const layer = dot.closest('.layer');
+      const from = layer ? parseInt(layer.dataset.from||'1',10) : 1;
+      dot.classList.toggle('visible', current >= from);
+    });
+
+    // hotspots
+    hotspots.forEach(hs=>{
+      const from = parseInt(hs.dataset.from||'1',10);
+      let visible = current >= from;
+      if(current===11) visible = false;
+      hs.classList.toggle('visible', visible);
+    });
+
+    // final glyph
+    finalGlyph.classList.toggle('visible', current>=10);
+
+    // radii cards
+    radiiCards.forEach(card=>{
+      const r = card.dataset.radius;
+      card.classList.toggle('active', stage.radii.includes(r));
+    });
+  }
+
+  function goTo(n){
+    current = Math.max(1, Math.min(total, n));
+    render();
+  }
+
+  prevBtn.addEventListener('click', ()=>goTo(current-1));
+  nextBtn.addEventListener('click', ()=>goTo(current+1));
+  document.addEventListener('keydown', (e)=>{
+    if(e.key==='ArrowRight') goTo(current+1);
+    if(e.key==='ArrowLeft') goTo(current-1);
+  });
+
+  render();
+
+  // ---- glossary hover linking ----
+  const partsList = document.getElementById('partsList');
+  partsList.querySelectorAll('li').forEach(li=>{
+    li.addEventListener('mouseenter', ()=>{
+      const target = document.getElementById(li.dataset.target);
+      if(target) target.style.filter = 'saturate(1.5) drop-shadow(0 0 6px rgba(0,0,0,0.25))';
+      li.classList.add('hovered');
+    });
+    li.addEventListener('mouseleave', ()=>{
+      const target = document.getElementById(li.dataset.target);
+      if(target) target.style.filter = '';
+      li.classList.remove('hovered');
+    });
+  });
+
+  // ---- hotspot tooltips ----
+  const tooltip = document.getElementById('tooltip');
+  const ttTitle = document.getElementById('ttTitle');
+  const ttDesc = document.getElementById('ttDesc');
+  const svgWrap = document.getElementById('svgWrap');
+
+  hotspots.forEach(hs=>{
+    hs.addEventListener('mouseenter', (e)=> showTooltip(hs, e));
+    hs.addEventListener('mousemove', (e)=> positionTooltip(e));
+    hs.addEventListener('mouseleave', ()=> hideTooltip());
+    hs.addEventListener('click', (e)=> showTooltip(hs, e));
+  });
+
+  function showTooltip(hs, e){
+    ttTitle.textContent = hs.dataset.label;
+    ttDesc.textContent = hs.dataset.desc;
+    tooltip.classList.add('show');
+    positionTooltip(e);
+  }
+  function positionTooltip(e){
+    const rect = svgWrap.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    tooltip.style.left = x + 'px';
+    tooltip.style.top = y + 'px';
+  }
+  function hideTooltip(){
+    tooltip.classList.remove('show');
+  }
+
+  // ---- magnifier (lupa) ----
+  const lens = document.getElementById('lens');
+  const lupaToggle = document.getElementById('lupaToggle');
+  let lupaOn = false;
+  const ZOOM = 2.4;
+  let clonedSvg = null;
+
+  function ensureClone(){
+    if(clonedSvg) return clonedSvg;
+    clonedSvg = svg.cloneNode(true);
+    clonedSvg.removeAttribute('id');
+    clonedSvg.style.position = 'absolute';
+    clonedSvg.style.top = '0';
+    clonedSvg.style.left = '0';
+    lens.appendChild(clonedSvg);
+    return clonedSvg;
+  }
+
+  lupaToggle.addEventListener('click', ()=>{
+    lupaOn = !lupaOn;
+    lupaToggle.classList.toggle('active', lupaOn);
+    if(!lupaOn){ lens.style.display = 'none'; }
+  });
+
+  svgWrap.addEventListener('mousemove', (e)=>{
+    if(!lupaOn) return;
+    const wrapRect = svgWrap.getBoundingClientRect();
+    const mx = e.clientX - wrapRect.left;
+    const my = e.clientY - wrapRect.top;
+
+    // keep lens fully inside wrap visually, but position centered at cursor
+    const lensSize = lens.offsetWidth || 190;
+    lens.style.display = 'block';
+    lens.style.left = (mx - lensSize/2) + 'px';
+    lens.style.top = (my - lensSize/2) + 'px';
+
+    const clone = ensureClone();
+    const scaleX = svg.clientWidth / wrapRect.width * (wrapRect.width / svg.clientWidth); // 1 (svg fills wrap)
+    const displayW = wrapRect.width;
+    const displayH = svg.clientHeight;
+
+    clone.style.width = (displayW*ZOOM) + 'px';
+    clone.style.height = (displayH*ZOOM) + 'px';
+    clone.setAttribute('viewBox', svg.getAttribute('viewBox'));
+    clone.setAttribute('preserveAspectRatio','none');
+
+    const targetX = (mx/displayW)*displayW*ZOOM - lensSize/2;
+    const targetY = (my/displayH)*displayH*ZOOM - lensSize/2;
+    clone.style.left = (-targetX) + 'px';
+    clone.style.top = (-targetY) + 'px';
+
+    // sync classes/state from main svg into clone (visibility, drawn strokes)
+    syncClone(clone);
+  });
+
+  svgWrap.addEventListener('mouseleave', ()=>{
+    if(lupaOn) lens.style.display = 'none';
+  });
+
+  function syncClone(clone){
+    // sync layer classes
+    layers.forEach((layer, i)=>{
+      const target = clone.querySelectorAll('.layer')[i];
+      if(target) target.className.baseVal = layer.className.baseVal;
+    });
+    // sync draw path dashoffsets
+    drawEls.forEach((el, i)=>{
+      const target = clone.querySelectorAll('.draw-path')[i];
+      if(target){
+        target.style.strokeDasharray = el.style.strokeDasharray;
+        target.style.strokeDashoffset = el.style.strokeDashoffset;
+      }
+    });
+    // sync final glyph
+    const finalCloneGroup = clone.querySelector('.final-glyph-scale');
+    if(finalCloneGroup) finalCloneGroup.className.baseVal = finalGlyph.className.baseVal;
+    // sync ghost
+    const ghostMain = svg.querySelector('.ghost-group');
+    const ghostClone = clone.querySelector('.ghost-group');
+    if(ghostMain && ghostClone) ghostClone.style.opacity = ghostMain.style.opacity;
+    // hide hotspots & tooltip artifacts in the lens (visual clutter)
+    clone.querySelectorAll('.hotspot').forEach(h=> h.style.display='none');
+  }
+
+})();
+</script>
+</body>
+</html>
